@@ -46,5 +46,6 @@ Below is a quick overview of each directory contained in this repository. The or
 - **Crawlerdex/** - Crawler user agent database with robots.txt block stats (replaced by [uaid](https://github.com/tn3w/uaid)).
 - **ChallengeBots/** - Discord bot that makes new members solve an hCaptcha before getting a role.
 - **is-crawler/** - Crawler detection, user agent parsing and crawler IP verification for Python (replaced by [uaid](https://github.com/tn3w/uaid)).
+- **opendata/** - Reverse DNS scanner for all of IPv4 and abuse and crawler lists from web server logs (continued at [ip.tn3w.dev](https://ip.tn3w.dev/downloads/)).
 
 > 🗂️ _Many of these projects are proofs-of-concept or abandoned; they remain here for historical reference and potential reuse._

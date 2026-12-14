@@ -1,0 +1,41 @@
+# Reference copy of the opendata parts of /etc/caddy/Caddyfile (edit there by hand).
+
+# Access log for the abuse and crawler lists: JSON lines to opendata-watch over a unix
+# socket, never to disk. Import it only in the site blocks whose visitors should feed
+# the lists. soft_start: Caddy starts even if the socket is missing.
+(access_feed) {
+	log {
+		output net unix//run/opendata/watch.sock {
+			soft_start
+		}
+		format json
+	}
+}
+
+# data.tn3w.dev: open datasets (source opendata/). Files are written by the opendata
+# units into /srv/www/data.tn3w.dev/{rdns,abuse,crawlers}; lookups go to opendata-api.
+https://data.tn3w.dev {
+	import cloudflare_origin
+	import access_feed
+	encode zstd gzip
+	header {
+		-Server
+		-Via
+		Access-Control-Allow-Origin *
+		Cross-Origin-Resource-Policy cross-origin
+		X-Content-Type-Options nosniff
+		Referrer-Policy no-referrer
+		Content-Security-Policy "default-src 'none'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'"
+		?Cache-Control "public, max-age=300, stale-while-revalidate=300, stale-if-error=86400"
+	}
+	header /rdns/v4/*.zst Cache-Control "public, max-age=86400, stale-while-revalidate=86400, stale-if-error=604800"
+	header /rdns/v4/all.tsv.xz Cache-Control "public, max-age=86400, stale-if-error=604800"
+	header /rdns/stats.json Cache-Control "public, max-age=60, stale-while-revalidate=60"
+	handle /rdns/lookup/* {
+		reverse_proxy unix//run/opendata/api.sock
+	}
+	handle {
+		root * /srv/www/data.tn3w.dev
+		file_server
+	}
+}

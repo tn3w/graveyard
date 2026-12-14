@@ -1,0 +1,74 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Open network data · tn3w.dev</title>
+<meta name="description" content="Free datasets: reverse DNS for IPv4, an abuse IP list and a crawler IP list.">
+<link rel="canonical" href="https://data.tn3w.dev/">
+<style>
+:root { color-scheme: light dark; }
+body { max-width: 46rem; margin: 2rem auto; padding: 0 1rem; font: 1rem/1.6 system-ui, sans-serif; }
+code, pre { font-family: ui-monospace, monospace; font-size: .9em; }
+pre { overflow-x: auto; padding: .75rem; border: 1px solid #8884; border-radius: .4rem; }
+h2 { margin-top: 2.5rem; }
+</style>
+</head>
+<body>
+<h1>Open network data</h1>
+<p>Three datasets, free to use for any purpose under <a href="#license">CC0 1.0</a>,
+without registration or keys. Every file allows cross-origin requests. Run by
+<a href="https://www.tn3w.dev/">tn3w</a>.</p>
+
+<h2>Reverse DNS for IPv4</h2>
+<p>The PTR records of the IPv4 address space, so a hostname can be found for an address
+without asking a DNS server. Every /16 is scanned again within 30 days.
+<a href="/rdns/stats.json"><code>/rdns/stats.json</code></a> shows the progress.</p>
+<pre>GET /rdns/lookup/8.8.8.8          {"ip":"8.8.8.8","ptr":["dns.google"]}
+GET /rdns/v4/8/8.tsv.zst          one /16 (here 8.8.0.0/16)
+GET /rdns/v4/files.txt            every /16 with records, in address order</pre>
+<p>The files are zstd-compressed text with one line per record:
+<code>address&lt;TAB&gt;hostname</code>, sorted by address. An address with several PTR
+records has several lines. Bytes outside printable ASCII are written as <code>\DDD</code>. A /16 without records is an empty file. The whole database:</p>
+<pre>curl -s https://data.tn3w.dev/rdns/v4/files.txt \
+  | sed 's|^|https://data.tn3w.dev/rdns/v4/|' \
+  | xargs -n 50 curl -s | zstd -d &gt; rdns-v4.tsv</pre>
+
+<h2>Abuse IP list</h2>
+<p>Addresses that attacked this server: requests for paths only attack tools ask for (such
+as <code>/.env</code> or <code>/wp-login.php</code>, none of which exist here), injection
+attempts in the query string and known scanner tools, among others.</p>
+<pre>GET /lists/abuse.json             {"203.0.113.6":{"first_seen":…,"last_seen":…,
+                                   "requests":3,"score":20,
+                                   "categories":["php","wordpress"]}}</pre>
+<p><code>score</code> goes from 1 to 100: higher for worse, repeated and recent attacks.
+The list is sorted by it. An address is removed after 30 days without a new attack.</p>
+
+<h2>Crawler IP list</h2>
+<p>Addresses of clients whose User-Agent is not a browser's: search engines and AI crawlers
+as well as command-line tools, libraries and link previews. It is a list of automated
+clients, not of bad ones. Entries are never removed.</p>
+<pre>GET /lists/crawlers.json          {"203.0.113.7":{"first_seen":…,"last_seen":…,
+                                   "requests":42,"robots_txt":true,
+                                   "user_agents":["…"]}}</pre>
+
+<h2>Both lists</h2>
+<ul>
+<li>An address is listed from its third request.</li>
+<li>Times are Unix timestamps rounded down to the start of the day (UTC).</li>
+<li>IPv6 clients are listed as their /64 network.</li>
+</ul>
+
+<h2 id="license">License</h2>
+<p>All three datasets are dedicated to the public domain under
+<a href="https://creativecommons.org/publicdomain/zero/1.0/">CC0 1.0 Universal</a>. Copy,
+change, redistribute and use them commercially without asking and without attribution. They
+come with no warranty of any kind.</p>
+
+<h2>Privacy</h2>
+<p>The server keeps no access log on disk. Requests are classified in memory, and an
+ordinary visitor with a browser is never recorded. Requests that another website caused in a
+visitor's browser are ignored for the abuse list, so nobody can be put on it by being sent
+a link.</p>
+</body>
+</html>
